@@ -12,23 +12,43 @@ https://github.com/MoElsebai94/malik-tv-android/releases/latest/download/malik-t
 
 ## If an AI agent (Claude) is installing this for you
 
-The agent must run on a computer that is on the same Wi-Fi as the stick. A session that runs in the cloud cannot reach a stick at home: use the Claude app on a Mac or PC in the house, or install by hand (next section).
+Written for Claude running on a MacBook that is on the same Wi-Fi as the stick. A session that runs in the cloud cannot reach a stick at home: it must be the Claude app on the Mac itself.
 
-The steps below are complete; nothing else on this page needs to be run. Ask the person before you start, and stop if any step fails.
+The steps below are complete; nothing else on this page needs to be run. Ask the person before you start. If a step fails, look it up under "If a step fails" below; if it is not there, stop and tell the person what the step printed.
 
-1. Ask the person to do this on the stick with the remote (an agent cannot do it):
-   - **Settings > Device Preferences > About**: press OK on **Build** seven times, until "You are now a developer" shows.
-   - **Settings > Device Preferences > Developer options**: switch on **USB debugging** (on some sticks also **Network debugging** / **ADB debugging**).
-   - **Settings > Network & Internet**: open the connected Wi-Fi and read the **IP address** (for example `192.168.1.50`).
-2. Check that `adb` is on the computer.
+### Part 1: the person, on the stick, with the remote
+
+An agent cannot do these. Ask the person to do them and to read you the IP address.
+
+1. **Settings > Device Preferences > About**: go down to **Build** and press OK seven times, until "You are now a developer!" shows. (On Google TV sticks: **Settings > System > About > Android TV OS build**.)
+2. Go back one screen, open **Developer options**, switch on **USB debugging**. If there is also **Network debugging**, **Wireless debugging** or **ADB debugging**, switch that on too.
+3. **Settings > Network & Internet**: open the connected Wi-Fi and read the **IP address** (for example `192.168.1.50`).
+4. Keep the TV on, on the stick's home screen, remote in hand: a question will appear on the TV in Part 2.
+
+### Part 2: the agent, on the Mac
+
+Replace `192.168.1.50` everywhere with the address the person read out.
+
+1. Check that the Mac reaches the stick. It must show replies, not "timeout".
    ```bash
-   adb version
+   ping -c 3 192.168.1.50
    ```
-   If it is missing, on a Mac with Homebrew:
+2. Check whether `adb` is on the Mac.
+   ```bash
+   command -v adb || ls ~/platform-tools/adb
+   ```
+   If neither is found and the Mac has Homebrew:
    ```bash
    brew install --cask android-platform-tools
    ```
-   On Windows or without Homebrew, ask the person before downloading Google's "SDK Platform-Tools" from `https://developer.android.com/tools/releases/platform-tools`.
+   If there is no Homebrew, ask the person, then take Google's own copy (about 15 MB) into the home folder:
+   ```bash
+   curl -fL -o ~/Downloads/platform-tools.zip https://dl.google.com/android/repository/platform-tools-latest-darwin.zip
+   ```
+   ```bash
+   unzip -oq ~/Downloads/platform-tools.zip -d ~ && ~/platform-tools/adb version
+   ```
+   In that case write `~/platform-tools/adb` wherever the steps below say `adb`.
 3. Download the app and the checksum list into Downloads.
    ```bash
    curl -fL -o ~/Downloads/malik-tv.apk https://github.com/MoElsebai94/malik-tv-android/releases/latest/download/malik-tv.apk
@@ -40,28 +60,48 @@ The steps below are complete; nothing else on this page needs to be run. Ask the
    ```bash
    cd ~/Downloads && shasum -a 256 --ignore-missing -c SHA256SUMS.txt
    ```
-5. Connect to the stick (replace the address with the one from step 1).
+5. Connect to the stick.
    ```bash
    adb connect 192.168.1.50:5555
    ```
-   The TV shows "Allow USB debugging?": the person chooses **Always allow from this computer** and **OK** with the remote. Then check that the stick is listed as `device` (not `unauthorized`).
+   The first time, the TV shows "Allow USB debugging?". Tell the person to tick **Always allow from this computer** and choose **OK** with the remote. macOS may also ask whether the terminal or Claude may find devices on the local network: the person answers **Allow**.
+6. Check the connection. The line for the stick must end in `device`.
    ```bash
    adb devices
    ```
-6. Install.
+7. Install. It must print `Success`.
    ```bash
    adb -s 192.168.1.50:5555 install -r ~/Downloads/malik-tv.apk
    ```
-   It must print `Success`.
-7. Open it.
+8. Open the app on the TV.
    ```bash
    adb -s 192.168.1.50:5555 shell monkey -p local.malik.tv -c android.intent.category.LEANBACK_LAUNCHER 1
    ```
-8. Disconnect.
+9. Check that it is running. This must print a number.
    ```bash
-   adb disconnect 192.168.1.50:5555
+   adb -s 192.168.1.50:5555 shell pidof local.malik.tv
    ```
-9. Tell the person: the TV shows "Add your IPTV account". They type the server address, username and password from their IPTV provider themselves, with the remote. Do not ask for or type those details.
+10. Disconnect.
+    ```bash
+    adb disconnect 192.168.1.50:5555
+    ```
+11. Tell the person: the TV shows "Add your IPTV account". They type the server address, username and password from their IPTV provider themselves, with the remote (OK on a field opens the keyboard). Do not ask for or type those details. The first load of films, series and channels takes a few minutes.
+
+### If a step fails
+
+| What you see | What to do |
+|---|---|
+| `ping` gets no reply | The Mac and the stick are not on the same Wi-Fi, or the address is wrong. Ask the person to read the address again and to check both are on the same network (not a guest network). |
+| `adb connect` says `Connection refused` | Debugging is not on. Ask the person to open Developer options again, switch USB debugging (and Network debugging, if present) off and on, then restart the stick and retry. |
+| `adb connect` says `Operation timed out` or `No route to host` | Same as the `ping` case; also allow the "local network" question on the Mac (System Settings > Privacy & Security > Local Network). |
+| `adb devices` shows `unauthorized` | The question on the TV was not answered. Ask the person to look at the TV and choose OK. If nothing shows: `adb disconnect`, then `adb connect` again. |
+| `adb devices` shows `offline` | Run `adb kill-server`, then repeat steps 5 and 6. |
+| Install says `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | An older Malik-TV from another build is on the stick. Ask the person first (its saved account is erased), then `adb -s 192.168.1.50:5555 uninstall local.malik.tv` and repeat step 7. |
+| Install says `INSTALL_FAILED_INSUFFICIENT_STORAGE` | The stick is full. Ask the person to remove an app in Settings > Apps, then repeat step 7. |
+| Step 9 prints nothing | Run step 8 again and ask the person whether Malik-TV is on the TV. If it opens and closes, stop and report that. |
+| The checksum does not say OK | Delete both downloaded files, repeat steps 3 and 4 once. If it still fails, stop. |
+
+Do not switch off Play Protect, do not root the stick, and do not change any other setting on the stick or the Mac to get past a failure.
 
 ## Installing by hand, on the stick only
 
@@ -81,7 +121,7 @@ Malik-TV then sits with the other apps on the stick's home screen.
 - **One screen at a time.** The IPTV account plays on one device at once.
 - **First open takes a few minutes:** the app loads the provider's whole list of films, series and channels onto the stick once.
 - **Profiles:** "Who's watching?" offers Malik-TV and Malik-TV Kids.
-- **Sound:** some films and channels carry only Dolby (AC3) sound, which this Android version may play without sound. Pick another version of the title if that happens.
+- **A film plays with no sound:** some films and channels carry only Dolby (AC3) sound, which this Android version cannot play. Open the player's options (the three dots) and try another audio track; if there is none, pick another version of the same title (the same film is often listed several times).
 - **Discover and Kids ratings** need a TMDB key, typed in Settings > Discover (TMDB). The app works without it.
 - **Update:** repeat the install; your account and settings are kept.
 - **Remove:** Settings > Apps > Malik-TV > Uninstall.
