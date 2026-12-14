@@ -122,7 +122,7 @@ Malik-TV then sits with the other apps on the stick's home screen.
 - **First open takes a few minutes:** the app loads the provider's whole list of films, series and channels onto the stick once.
 - **Profiles:** "Who's watching?" offers Malik-TV and Malik-TV Kids.
 - **A film plays with no sound:** some films and channels carry only Dolby (AC3) sound, which this Android version cannot play. Open the player's options (the three dots) and try another audio track; if there is none, pick another version of the same title (the same film is often listed several times).
-- **Discover and Kids ratings** need a TMDB key, typed in Settings > Discover (TMDB). The app works without it.
+- **Home film rows (Discover) and Kids ratings** work straight away: the app carries a TMDB key for them.
 - **Update:** repeat the install; your account and settings are kept.
 - **Remove:** Settings > Apps > Malik-TV > Uninstall.
 
