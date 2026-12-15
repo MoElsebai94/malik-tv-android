@@ -128,4 +128,4 @@ Malik-TV then sits with the other apps on the stick's home screen.
 
 ## Source and licence
 
-Malik-TV is based on [nodecast-tv](https://github.com/technomancer702/nodecast-tv) and is licensed under the GNU General Public License v3.0 (see `LICENSE`). The source code of this Android application is `Malik-TV-Android-source.zip`, next to the app file under **Releases > Latest**. The app includes hls.js (Apache-2.0).
+Malik-TV is a modified version of a free-software program (changed since November 2026) and is licensed under the GNU General Public License v3.0 (see `LICENSE`). The source code of this Android application is `Malik-TV-Android-source.zip`, next to the app file under **Releases > Latest**. The app includes hls.js (Apache-2.0).
